@@ -1,0 +1,7 @@
+# 演示样本按字节比较，发布文件也要保持原始哈希。
+/demo/* -text
+/bin/* -text
+*.dll binary
+*.exe binary
+*.ico binary
+*.png binary
