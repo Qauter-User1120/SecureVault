@@ -14,7 +14,7 @@ gui.cpp 负责窗口布局、焦点、消息和任务调度。views.hpp 绘制�
 
 ## 2.0.1 复测
 
-tests/desktop.cpp 与正式程序共用窗口、菜单和资源，独立的用户设置路径用于隔离测试。tests/gui.cpp 驱动独立 EXE 并可选验证旧版迁移。tests/edges.cpp 用子进程中途退出检查临时写入清理。tests/Installer.ps1 覆盖安装和卸载。测试范围与限制见课程报告。
+tests/desktop.cpp 与正式程序共用窗口、菜单和资源，独立的用户设置路径用于隔离测试。tests/gui.cpp 驱动独立 EXE 并可选验证旧版迁移。tests/edges.cpp 用子进程中途退出检查临时写入清理。tests/Installer.ps1 覆盖安装和卸载。测试范围与限制见[测试报告](../docs/REPORT.md)。
 
 ## 2.0 扩展
 
