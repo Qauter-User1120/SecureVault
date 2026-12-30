@@ -36,6 +36,9 @@
 # 保险箱、测试目录与导出临时文件
 vault.meta
 *.svf
+*.partial/
+*.dump
+*.trace
 *.part
 *.tmp
 *.log
@@ -52,6 +55,14 @@ vault.meta
 .env
 .env.*
 !.env.example
+*.pfx.local
+*.ppk
+*.jks
+*.kdbx
+*.keystore
+id_rsa
+id_ed25519
+credentials.json
 *.pfx
 *.p12
 *.key

@@ -1,43 +1,7 @@
-#include "window_driver.hpp"
-#include "../src/gui.hpp"
-#include <fstream>
-#include <objidl.h>
-#include <gdiplus.h>
-using namespace ui;
-using namespace sv::detail;
-namespace {
-template<class Test> void wait_for(Test test,const char* msg) {
-    for (int i=0;i<300;++i) {
-        if(test()) return;
-        Sleep(40);
-    }
-    throw std::runtime_error(msg);
-}
-HWND find_window(DWORD pid,const wchar_t* title) {
-    Dialog d{pid,title};
-    wait_for([&]{EnumWindows(Dialog::find,reinterpret_cast<LPARAM>(&d));return d.window!=nullptr;},"window timeout");
-    return d.window;
-}
-// 仅截取本测试创建的应用窗口。调用点均无密码输入。
-void capture(HWND window,const fs::path& file) {
-    Sleep(180);
-    RECT r{};
-    GetClientRect(window,&r);
-    HDC dc=GetDC(window);
-    HDC memory=CreateCompatibleDC(dc);
-    auto bmp=CreateCompatibleBitmap(dc,r.right,r.bottom);
-    auto prev=SelectObject(memory,bmp);
-    PrintWindow(window,memory,PW_CLIENTONLY|2);
-    SelectObject(memory,prev);
-    CLSID png{0x557cf406,0x1a04,0x11d3,{0x9a,0x73,0,0,0xf8,0x1e,0xf3,0x2e}};
-    Gdiplus::Bitmap(bmp,nullptr).Save(file.c_str(),&png);
-    DeleteObject(bmp);
-    DeleteDC(memory);
-    ReleaseDC(window,dc);
-}
-}
+#include "gui_support.hpp"
 int wmain(int argc,wchar_t** argv) try {
-    check(argc==2 && sodium_init()>=0,"test startup");
+    const bool legacy=argc==3 && std::wstring(argv[2])==L"--legacy";
+    check((argc==2 || legacy) && sodium_init()>=0,"test startup");
     Gdiplus::GdiplusStartupInput input;
     ULONG_PTR token{};
     Gdiplus::GdiplusStartup(&token,&input,nullptr);
@@ -55,7 +19,7 @@ int wmain(int argc,wchar_t** argv) try {
     startup.cb=sizeof startup;
     check(CreateProcessW(argv[1],nullptr,nullptr,nullptr,FALSE,0,nullptr,dir.c_str(),&startup,&child.proc),"launch");
     auto pid=child.proc.dwProcessId;
-    auto window=find_window(pid,L"SecureVault  ·  文件保险箱");
+    auto window=find_window(pid,legacy?L"SecureVault  ·  文件保险箱":L"SecureVault 2.1  ·  文件保险箱");
     auto ctl=[&](int n){return GetDlgItem(window,n);};
     auto enabled=[&](int n){return IsWindowEnabled(ctl(n)) && IsWindowVisible(ctl(n));};
     auto click=[&](int n){
@@ -80,7 +44,7 @@ int wmain(int argc,wchar_t** argv) try {
         d.close(path);
     };
     auto row=[&]{
-        check(SendMessageW(ctl(Files),LB_SETCURSEL,0,0)==0,"select");
+        check(SendMessageW(ctl(Files),LB_SETSEL,TRUE,0)==0,"select");
         SendMessageW(window,WM_COMMAND,MAKEWPARAM(Files,LBN_SELCHANGE),LPARAM(ctl(Files)));
     };
     auto count=[&]{return SendMessageW(ctl(Files),LB_GETCOUNT,0,0);};
@@ -107,8 +71,29 @@ int wmain(int argc,wchar_t** argv) try {
     choose(Import,L"选择要导入的文件",source);
     status(L"已导入");
     check(count()==1,"import");
+    if (legacy) {
+        PostMessageW(window,WM_CLOSE,0,0);
+        check(WaitForSingleObject(child.proc.hProcess,5000)==WAIT_OBJECT_0,"legacy close");
+        Vault upgraded;
+        upgraded.unlock(box,fs::path(pass).u8string());
+        auto old=upgraded.list();
+        check(old.size()==1 && old[0].name_utf8==source.filename().u8string(),"old name");
+        upgraded.relocate(old[0].id,u8"资料/课件/新名称.txt");
+        upgraded.lock();
+        upgraded.unlock(box,fs::path(pass).u8string());
+        auto item=upgraded.list().at(0);
+        check(item.folder==u8"资料/课件" && item.name_utf8==u8"新名称.txt","new name");
+        upgraded.export_file(item.id,dir/"readback.txt");
+        std::string content;
+        std::getline(std::ifstream(dir/"readback.txt"),content);
+        check(content=="GUI test","legacy content");
+        Gdiplus::GdiplusShutdown(token);
+        std::cout<<"PASS: 1.0.1 GUI vault, 2.0.1 upgrade and readback\n";
+        return 0;
+    }
     type(Search,L"none");
     check(count()==0,"filter");
+    capture(window,dir/"filtered.png");
     type(Search,L"课程");
     check(count()==1,"search");
     type(Search,L"");
@@ -150,6 +135,44 @@ int wmain(int argc,wchar_t** argv) try {
     }
     status(L"已删除");
     check(count()==0 && fs::is_empty(box/"objects"),"delete");
+    auto extra=dir/L"文档.txt";
+    std::ofstream(extra)<<"batch";
+    choose(Import,L"选择要导入的文件",source);
+    status(L"已导入");
+    row();
+    PostMessageW(ctl(Files),WM_KEYDOWN,VK_F2,0);
+    auto prompt=find_window(pid,L"重命名或移动，如 课程/实验/笔记.txt");
+    capture(prompt,dir/"rename.png");
+    SendMessageW(GetDlgItem(prompt,11),WM_SETTEXT,0,LPARAM(L"实验/报告/记录.txt"));
+    PostMessageW(GetDlgItem(prompt,IDOK),BM_CLICK,0,0);
+    status(L"已更新");
+    choose(Import,L"选择要导入的文件",extra);
+    status(L"已导入");
+    check(count()==2,"two files");
+    check(SendMessageW(ctl(Files),LB_SETSEL,TRUE,-1)==0,"select all");
+    SendMessageW(window,WM_COMMAND,MAKEWPARAM(Files,LBN_SELCHANGE),LPARAM(ctl(Files)));
+    auto batch=dir/"batch";
+    check(fs::create_directory(batch),"batch folder");
+    capture(window,dir/"batch.png");
+    choose(Export,L"选择导出目录（按文件名保存，遇重名停止）",batch);
+    status(L"已导出 2");
+    check(fs::file_size(batch/L"记录.txt")==8 && fs::file_size(batch/L"文档.txt")==5,"multi export");
+    auto lengthy=dir/L"课程设计实验报告与答辩演示 2026 第三次修改版（归档备份）.pdf";
+    std::ofstream(lengthy)<<"demo";
+    choose(Import,L"选择要导入的文件",lengthy);
+    status(L"已导入");
+    type(Search,L"归档");
+    check(count()==1,"long name filter");
+    row();
+    capture(window,dir/"long.png");
+    PostMessageW(window,WM_COMMAND,MAKEWPARAM(Files,LBN_DBLCLK),LPARAM(ctl(Files)));
+    auto detail=find_window(pid,L"文件详情");
+    wchar_t body[512]{};
+    SendMessageW(GetDlgItem(detail,30),WM_GETTEXT,512,LPARAM(body));
+    check(wcsstr(body,lengthy.filename().c_str())!=nullptr,"long filename detail");
+    capture(detail,dir/"detail.png");
+    PostMessageW(detail,WM_CLOSE,0,0);
+    wait_for([&]{return !IsWindow(detail);},"dismiss details");
     PostMessageW(window,WM_CLOSE,0,0);
     check(WaitForSingleObject(child.proc.hProcess,5000)==WAIT_OBJECT_0,"close");
     Gdiplus::GdiplusShutdown(token);

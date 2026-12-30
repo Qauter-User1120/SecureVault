@@ -8,7 +8,8 @@
 namespace ui {
 using std::wstring;
 using namespace Gdiplus;
-constexpr DWORD navy=0x102441, ink=0x142B48, muted=0x5A7088, teal=0x007B73,
+inline DWORD surface=0xF3F6FA,subtle=0xE4F6F2,danger=0xBF3846;
+inline DWORD navy=0x10263C, ink=0x142B48, muted=0x5A7088, teal=0x007B73,
                 white=0xFFFFFF, mint=0x64EBD4, paper=0xF3F7FB, line=0xD9E3EC;
 inline COLORREF rgb(DWORD c) { return RGB(c>>16,(c>>8)&255,c&255); }
 inline Color color(DWORD c) { return Color(0xff000000u|c); }
@@ -31,7 +32,7 @@ struct Canvas {
         SetBkMode(dc,TRANSPARENT);
         SetTextColor(dc,rgb(c));
         RECT r{p(x),p(y),p(x+w),p(y+h)};
-        DrawTextW(dc,s.c_str(),-1,&r,align|DT_VCENTER|DT_SINGLELINE|DT_NOPREFIX|DT_END_ELLIPSIS);
+        DrawTextW(dc,s.c_str(),-1,&r,align|DT_VCENTER|DT_SINGLELINE|DT_NOPREFIX|((align&DT_PATH_ELLIPSIS)?0:DT_END_ELLIPSIS));
         SelectObject(dc,old);
         DeleteObject(f);
     }
@@ -54,7 +55,11 @@ struct Canvas {
         Graphics g(dc);
         g.SetSmoothingMode(SmoothingModeAntiAlias);
         SolidBrush b(color(fill));
-        if (!radius) {g.FillRectangle(&b,p(x),p(y),p(w),p(h));return;}
+        if (!radius) {
+            g.SetSmoothingMode(SmoothingModeNone);
+            g.FillRectangle(&b,p(x),p(y),p(w),p(h));
+            return;
+        }
         GraphicsPath path;
         int d=p(radius*2), l=p(x)+1,t=p(y)+1,r=p(x+w)-d-1,a=p(y+h)-d-1;
         path.AddArc(l,t,d,d,180,90);
@@ -65,54 +70,83 @@ struct Canvas {
         g.FillPath(&b,&path);
         if (edge) {Pen pen(color(edge));g.DrawPath(&pen,&path);}
     }
-    void brand() const {
-        box(32,23,36,36,10,mint);
-        icon(L"\uE72E",38,29,20,navy);
-        text(L"SecureVault",79,18,230,46,23,white,true);
+    void brand(int x=24,int y=25) const {
+        box(x,y,36,36,11,mint);
+        icon(L"\uE72E",x+6,y+6,20,navy);
+        text(L"SecureVault",x+46,y-3,144,42,21,0xFFFFFF,true);
     }
     void artwork() const {
         {
             Graphics g(dc);
             g.SetSmoothingMode(SmoothingModeAntiAlias);
             g.ScaleTransform(float(scale),float(scale));
-            LinearGradientBrush bg(Point(0,0),Point(350,600),color(0x0C1C39),color(0x104858));
-            g.FillRectangle(&bg,0,0,350,600);
-            Pen ring(Color(45,100,235,212),1.2f);
-            for (int r : {120,144,168}) g.DrawEllipse(&ring,175-r,262-r,2*r,2*r);
-            SolidBrush dot(color(mint));
-            for (auto point : {Point(53,168),Point(290,105),Point(311,334),Point(46,382)}) {
-                int x=point.X,y=point.Y;
-                g.FillEllipse(&dot,x-3,y-3,6,6);
+            LinearGradientBrush bg(Point(-1,-1),Point(431,681),color(0x0B1D36),color(0x12475A));
+            g.FillRectangle(&bg,0,0,430,680);
+            g.SetClip(Rect(0,0,430,680));
+            for(int i=0;i<65;++i) {
+                SolidBrush glow(Color(4,35,202,183));
+                g.FillEllipse(&glow,5+i*2,88+i*2,420-i*4,420-i*4);
+            }
+            Pen orbit(Color(52,141,232,223),1.0f);
+            for(int r:{145,179,210})g.DrawEllipse(&orbit,215-r,295-r,2*r,2*r);
+            Pen grid(Color(22,164,230,225),1);
+            for(int i=-8;i<9;++i){
+                g.DrawLine(&grid,i*60,432,i*60+400,600);
+                g.DrawLine(&grid,i*60,432,i*60-400,600);
+            }
+            SolidBrush stars(color(0x93EBDB));
+            for(auto pt:{Point(55,214),Point(334,165),Point(383,356),Point(84,389),Point(162,125),Point(305,432)}){
+                g.FillEllipse(&stars,pt.X-3,pt.Y-3,6,6);
+            }
+            g.FillEllipse(&stars,312,99,4,4);
+            for(int i=0;i<16;++i){
+                SolidBrush shadow(Color(7,1,20,43));
+                g.FillEllipse(&shadow,72+i*3,401+i,286-i*6,49-i*2);
             }
         }
-        brand();
-        // 保险箱插画：箱体、铰链与带刻度的机械转盘。
-        box(87,186,188,180,26,0x09243A);
-        box(80,173,190,178,26,0x279E9C);
-        box(80,166,190,178,26,0x81EADC);
-        box(93,179,164,152,18,0x10465C);
-        box(98,184,154,142,16,0x176173);
-        for (int y : {205,278}) box(86,y,15,29,5,0xD5FFF9);
+        brand(34,32);
+        // 箱体使用分层倒角、铰链和独立的机械刻度。
+        for(int i=19;i>=0;--i)
+            box(98+i,188-i,216,214,31,i>1?0x259F9F:0xC8FFF5);
+        box(98,188,216,214,31,0x84E4D6,0xEAFFF8);
+        box(110,200,192,190,22,0x083349);
+        box(115,205,182,180,18,0x22677A,0x4FA8AE);
+        box(123,213,166,164,14,0x174D65,0x36798A);
+        for(int y:{228,337}) {
+            box(102,y+3,22,32,6,0x0C485D);
+            box(101,y,22,31,6,0xC2F4EA);
+            box(104,y+4,16,4,1,0xF0FFFE);
+        }
         {
             Graphics g(dc);
             g.SetSmoothingMode(SmoothingModeAntiAlias);
             g.ScaleTransform(float(scale),float(scale));
-            g.TranslateTransform(175,255);
-            SolidBrush face(color(navy)),knob(color(mint)),core(color(0x15827F));
-            g.FillEllipse(&face,-54,-54,108,108);
-            Pen tick(color(0xA6FFF0),2.0f);
-            for(int i=0;i<32;++i) {
-                g.DrawLine(&tick,0,-46,0,i%4? -41:-36);
-                g.RotateTransform(11.25f);
+            g.TranslateTransform(206,295);
+            SolidBrush back(color(0x09283E)),rim(color(0x92EFDB)),inner(color(0x143952));
+            g.FillEllipse(&back,-62,-57,124,124);
+            g.FillEllipse(&rim,-61,-61,122,122);
+            g.FillEllipse(&inner,-57,-57,114,114);
+            Pen tick(color(0xC4FFF2),2.0f);
+            for(int i=0;i<40;++i) {
+                g.DrawLine(&tick,0,-51,0,i%5?-46:-40);
+                g.RotateTransform(9.0f);
             }
-            g.FillEllipse(&knob,-30,-30,60,60);
-            g.FillEllipse(&core,-20,-20,40,40);
-            Pen notch(color(white),4.0f);
-            g.DrawLine(&notch,7,-7,17,-17);
+            g.FillEllipse(&back,-34,-30,68,68);
+            LinearGradientBrush face(Point(-20,-30),Point(25,34),color(0xD4FFF1),color(0x41CCBE));
+            g.FillEllipse(&face,-34,-34,68,68);
+            g.FillEllipse(&inner,-23,-23,46,46);
+            Pen notch(color(0xFFFFFF),4.0f);
+            g.DrawLine(&notch,7,-7,20,-20);
+            for(int x:{-68,68})for(int y:{-67,67})g.FillEllipse(&rim,x-3,y-3,6,6);
         }
-        text(L"你的私人文件保险箱",12,430,326,45,25,white,true,DT_CENTER);
-        text(L"文件名与内容一同加密",12,479,326,32,15,0xAFDAD9,false,DT_CENTER);
-        text(L"本地存储    ·    离线可用",10,544,330,28,13,mint,false,DT_CENTER);
+        box(51,321,58,58,15,0x17475D,0x4C9399);
+        icon(L"\uE8A5",64,334,27,0xB6FDF1);
+        box(314,200,60,60,16,0x16435A,0x4D968F);
+        icon(L"\uEA18",328,214,28,mint);
+        text(L"文件留在本地，访问由你掌控",15,501,400,44,24,0xFFFFFF,true,DT_CENTER);
+        text(L"文件名和内容都会加密保存",15,550,400,28,15,0xBCDBE0,false,DT_CENTER);
+        icon(L"\uE72E",137,613,15,mint);
+        text(L"离线可用   ·   本地存储",164,608,215,28,13,mint);
     }
 };
 }

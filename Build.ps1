@@ -6,6 +6,7 @@ $oldPath = $env:Path
 $oldTemp = $env:TEMP
 $oldTmp = $env:TMP
 $oldRoot = $env:VCPKG_ROOT
+$oldDownloads = $env:VCPKG_DOWNLOADS
 Push-Location -LiteralPath $PSScriptRoot
 try {
     $preset = if ($ContractOnly) { 'contract' } else { 'windows' }
@@ -44,11 +45,18 @@ try {
     }
     # Use a short build path for vcpkg ports, retaining installed packages under out/.
     if (!$ContractOnly) {
+        # 与其他项目缓存的工具版本隔离；保留调用者显式指定的下载目录。
+        if (!$oldDownloads -and $env:LOCALAPPDATA) {
+            $env:VCPKG_DOWNLOADS = (New-Item -ItemType Directory -Force -Path (
+                Join-Path $env:LOCALAPPDATA 'SecureVaultBuild\downloads')).FullName
+        }
         $scratch = Join-Path $oldTemp ("sv-" + [guid]::NewGuid().ToString("N").Substring(0,10))
         $options += "-DVCPKG_MANIFEST_INSTALL=ON"
         $options += "-DVCPKG_INSTALL_OPTIONS=--x-buildtrees-root=$scratch/b;--x-packages-root=$scratch/p"
     }
-    $env:TEMP = (New-Item -ItemType Directory -Force -Path "out/tmp").FullName
+    # vcpkg 的编译器探测也使用 TEMP，避免带中文的工程路径引发 MSVC D8050。
+    $tempPath = if ($ContractOnly) { "out/tmp" } else { Join-Path $scratch 'tmp' }
+    $env:TEMP = (New-Item -ItemType Directory -Force -Path $tempPath).FullName
     $env:TMP = $env:TEMP
     # Some 3.31 builds crash while re-reading the cache on non-ASCII paths.
     $version = (& cmake.exe --version)[0].Split(" ")[2].Split("-")[0]
@@ -57,6 +65,9 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Configure failed.' }
     & cmake.exe --build --preset $preset -- /m:1 /nr:false
     if ($LASTEXITCODE -ne 0) { throw 'Build failed.' }
+    # 测试样本限定在工程目录，避免临时构建目录的权限影响测试程序。
+    $env:TEMP = (New-Item -ItemType Directory -Force -Path "out/tmp").FullName
+    $env:TMP = $env:TEMP
     & ctest.exe --preset $preset --output-on-failure -V
     if ($LASTEXITCODE -ne 0) { throw 'CTest failed.' }
     if ($ContractOnly) {
@@ -72,6 +83,5 @@ try {
     $env:TMP = $oldTmp
     $env:Path = $oldPath
     $env:VCPKG_ROOT = $oldRoot
+    $env:VCPKG_DOWNLOADS = $oldDownloads
 }
-
-

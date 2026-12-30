@@ -1,7 +1,6 @@
 #include "internal.hpp"
 
 namespace sv::detail {
-namespace {
 // 只诊断当前进程的完整性级别，不修改文件 ACL，也不尝试提升权限。
 bool low_integrity() {
     Handle token;
@@ -16,6 +15,7 @@ bool low_integrity() {
     auto count = *GetSidSubAuthorityCount(sid);
     return count && *GetSidSubAuthority(sid,count-1)<SECURITY_MANDATORY_MEDIUM_RID;
 }
+namespace {
 [[noreturn]] void failure(DWORD code, bool exclusive=false) {
     if (code==ERROR_FILE_EXISTS || code==ERROR_ALREADY_EXISTS)
         throw Error(Errc::conflict,"目标已存在，不会覆盖");
@@ -135,4 +135,3 @@ void Handle::flush() {
     if (!FlushFileBuffers(h)) failure(GetLastError());
 }
 }
-

@@ -8,7 +8,7 @@
 // Windows 子系统入口，正式程序不创建控制台。
 int WINAPI wWinMain(HINSTANCE instance,HINSTANCE,PWSTR,int) {
     SetProcessDPIAware();
-    INITCOMMONCONTROLSEX controls{sizeof(controls),ICC_STANDARD_CLASSES};
+    INITCOMMONCONTROLSEX controls{sizeof(controls),ICC_STANDARD_CLASSES|ICC_PROGRESS_CLASS};
     InitCommonControlsEx(&controls);
     Gdiplus::GdiplusStartupInput input;
     ULONG_PTR token{};

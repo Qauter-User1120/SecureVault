@@ -10,17 +10,17 @@ static_assert(crypto_secretstream_xchacha20poly1305_KEYBYTES==32 &&
               crypto_secretstream_xchacha20poly1305_HEADERBYTES==24 &&
               crypto_secretstream_xchacha20poly1305_ABYTES==overhead);
 
-void envelope(Header& h, Key& key, std::string_view password, bool create) {
+void envelope(Header& h, Key& key, std::string_view password, bool create, bool preserve) {
     auto p = h.data();
     prefix(p,vault_magic,create);
     if (create) {
-        randombytes_buf(p+6,id_bytes);
+        if (!preserve) randombytes_buf(p+6,id_bytes);
         put(p+22,argon2id13_id,4);
         put(p+26,ops,8);
         put(p+34,memory_bytes,8);
         randombytes_buf(p+42,16);
         randombytes_buf(p+58,24);
-        randombytes_buf(key.value.data(),32);
+        if (!preserve) randombytes_buf(key.value.data(),32);
     }
     // 文件里的编号与库枚举不同。先核对白名单，避免按外部输入申请任意大小的内存。
     require(get(p+22,4)==argon2id13_id && get(p+26,8)==ops && get(p+34,8)==memory_bytes,
@@ -40,19 +40,20 @@ void envelope(Header& h, Key& key, std::string_view password, bool create) {
 }
 
 Stream::Stream(Handle& file, const Header& h, const Key& key, const std::string& id,
-               bool writing, const Id& raw) {
+               bool writing, const Id& raw, bool folders) {
     // 附加认证数据绑定当前保险箱、文件 ID 和独立流头。
     memcpy(ad.data(),h.data()+6,id_bytes);
     auto p = ad.data()+id_bytes;
     if (writing) {
-        prefix(p,object_magic,true);
+        prefix(p,folders?"SVO2":object_magic,true);
         memcpy(p+6,raw.data(),id_bytes);
         require(crypto_secretstream_xchacha20poly1305_init_push(&state.value,p+22,
             key.value.data())==0,Errc::crypto,"加密流初始化失败");
         file.write(p,object_prefix);
     } else {
         file.read(p,object_prefix);
-        prefix(p,object_magic,false);
+        nested=memcmp(p,"SVO2",4)==0;
+        prefix(p,nested?"SVO2":object_magic,false);
         require(hex(p+6)==id,Errc::damaged,"对象 ID 不匹配");
         require(crypto_secretstream_xchacha20poly1305_init_pull(&state.value,p+22,
             key.value.data())==0,Errc::damaged,"流头损坏");
@@ -74,7 +75,9 @@ void Stream::frame(Handle& file, Byte* data, size_t n, bool writing) {
             Errc::damaged,"文件帧损坏或认证失败");
     }
 }
-void Stream::body(Handle& input, Handle& out, Size left, bool writing) {
+void Stream::body(Handle& input, Handle& out, Size left, bool writing, const Vault::Progress& cb, bool verify, Stream* rewrite) {
+    auto total=left;
+    if (cb) cb(0,total);
     Secret<std::array<Byte,chunk>> block;
     auto p = block.value.data();
     while (left) {
@@ -84,13 +87,15 @@ void Stream::body(Handle& input, Handle& out, Size left, bool writing) {
             frame(out,p,n,true);
         } else {
             frame(input,p,n,false);
-            out.write(p,n);
+            if (rewrite) rewrite->frame(out,p,n,true);
+            else if (!verify) out.write(p,n);
         }
         left -= n;
+        if (cb) cb(total-left,total);
     }
     // 空文件和恰好整块的文件也必须有且仅有一个空终止帧。
     frame(writing ? out : input,p,0,writing);
     input.eof();
+    if (rewrite) rewrite->frame(out,p,0,true);
 }
 }
-

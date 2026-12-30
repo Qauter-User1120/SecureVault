@@ -15,13 +15,38 @@ template<class F> void rejects(Errc c, F action) {
     }
     throw std::runtime_error("expected rejection");
 }
-int main() try {
+int wmain(int argc,wchar_t** argv) try {
     Vault v;
+    if (argc==2 && std::wstring(argv[1])==L"--interrupt") {
+        output("unfinished.bin",[](Handle& out){
+            Byte b=42;
+            out.write(&b,1);
+            out.flush();
+            // 直接结束测试子进程，跳过正常的异常清理和析构。
+            ExitProcess(73);
+        });
+        return 2;
+    }
+    auto exe=fs::absolute(argv[0]);
     Id random;
     randombytes_buf(random.data(),random.size());
     auto root = fs::absolute("edges-"+hex(random.data()));
     check(fs::create_directory(root));
     fs::current_path(root);
+    check(fs::create_directory("interrupted"));
+    STARTUPINFOW startup{};
+    startup.cb=sizeof(startup);
+    PROCESS_INFORMATION child{};
+    std::wstring args=L"sv_edges --interrupt";
+    check(CreateProcessW(exe.c_str(),args.data(),nullptr,nullptr,FALSE,0,nullptr,
+                         L"interrupted",&startup,&child)!=0);
+    CloseHandle(child.hThread);
+    DWORD code=0;
+    check(WaitForSingleObject(child.hProcess,10000)==WAIT_OBJECT_0);
+    check(GetExitCodeProcess(child.hProcess,&code)!=0 && code==73);
+    CloseHandle(child.hProcess);
+    if (!fs::is_empty("interrupted")) throw std::runtime_error("interrupted output left temporary data");
+    std::cout<<"PASS: abrupt exit during output left no file\n";
     randombytes_buf(random.data(),random.size());
     auto pass = hex(random.data());
     rejects(Errc::invalid_input,[&]{v.create("empty","");});
@@ -109,5 +134,3 @@ int main() try {
     std::cerr<<e.what()<<'\n';
     return 1;
 }
-
-

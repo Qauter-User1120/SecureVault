@@ -49,21 +49,40 @@ void safe_name(const std::wstring& name, Errc code) {
         require(std::wstring(L"0123456789¹²³").find(stem.back())==name.npos,code,msg);
 }
 void encode(Info& data, const Entry& e) {
-    const auto n = e.name_utf8.size();
+    auto name=e.folder.empty()?e.name_utf8:e.folder+"/"+e.name_utf8;
+    const auto n = name.size();
     require(n && n<=max_name,Errc::invalid_input,"文件名长度超出范围");
     data.fill(0);
     put(data.data(),e.size,8);
     put(data.data()+8,n,2);
-    memcpy(data.data()+10,e.name_utf8.data(),n);
+    memcpy(data.data()+10,name.data(),n);
 }
-Entry decode(const Info& data, const std::string& id) {
+Entry split_name(const std::string& name, Errc code) {
+    require(!name.empty() && name.size()<=max_name &&
+            MultiByteToWideChar(CP_UTF8,MB_ERR_INVALID_CHARS,name.data(),int(name.size()),nullptr,0)>0,
+            code,"目录或名称无效");
+    size_t begin=0;
+    for (;;) {
+        auto end=name.find('/',begin);
+        auto part=name.substr(begin,end-begin);
+        auto w=fs::u8path(part).wstring();
+        safe_name(w,code);
+        require(w.size()<=255,code,"名称过长");
+        if (end==name.npos) return {"",part,0,begin?name.substr(0,begin-1):""};
+        begin=end+1;
+    }
+}
+Entry decode(const Info& data, const std::string& id, bool nested) {
     auto n = get(data.data()+8,2);
     require(n && n<=max_name && std::all_of(data.begin()+10+n,data.end(),
         [](Byte b){return b==0;}),Errc::damaged,"名称长度或填充损坏");
     std::string name(reinterpret_cast<const char*>(data.data()+10),n);
     require(MultiByteToWideChar(CP_UTF8,MB_ERR_INVALID_CHARS,name.data(),static_cast<int>(n),
         nullptr,0)>0,Errc::damaged,"名称编码损坏");
-    safe_name(fs::u8path(name).native(),Errc::damaged);
-    return {id,name,get(data.data(),8)};
+    require(nested==(name.find('/')!=name.npos),Errc::damaged,"对象目录格式不匹配");
+    auto entry=split_name(name,Errc::damaged);
+    entry.id=id;
+    entry.size=get(data.data(),8);
+    return entry;
 }
 }

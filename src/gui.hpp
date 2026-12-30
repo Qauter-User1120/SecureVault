@@ -5,7 +5,7 @@
 namespace ui {
 enum Control {
     OpenTab=101, NewTab, Browse, Name, Password, Repeat, Submit,
-    Import, Export, Remove, Lock, Refresh, Files, Search, Status
+    Import, Export, Remove, Lock, Refresh, Files, Search, Status, Tools, Paths, Sort, Category, Cancel, Meter, Images, Documents, Media, Archives, Other, Verify, Backup, Theme, Rename
 };
-int run(HINSTANCE instance);
+int run(HINSTANCE instance, LPCWSTR settings=nullptr);
 }
