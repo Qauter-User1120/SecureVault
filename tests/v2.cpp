@@ -26,7 +26,7 @@ int main() try {
     expect(completed==2);
     for (auto& item:v.list()) v.erase(item.id,true);
     auto a=v.import_file(source);
-    auto b=v.import_into(source,u8"课程/实验");
+    auto b=v.import_into(source,u8"资料/项目");
     rejects([&]{v.relocate(a.id,"../invalid");},Errc::invalid_input);
     rejects([&]{v.relocate(b.id,"sample.bin");},Errc::conflict);
     v.progress=[](auto n,auto){if(n)throw Error(Errc::cancelled,"cancel");};
@@ -39,7 +39,7 @@ int main() try {
         if (path.path().extension()==".partial") expect(!fs::exists(path.path()/"vault.meta"));
     expect(!fs::exists(dir/"cancel") && v.list().size()==2);
     v.progress={};
-    v.relocate(b.id,u8"课程/实验/新.bin");
+    v.relocate(b.id,u8"资料/项目/新.bin");
     rejects([&]{v.change_password("wrong","synthetic-two");},Errc::auth_failed);
     v.change_password("synthetic-one","synthetic-two");
     expect(!v.is_unlocked());
@@ -54,7 +54,7 @@ int main() try {
     auto all=v.scan(issues,true);
     expect(issues.empty() && all.size()==2);
     auto& e=all[0].id==b.id?all[0]:all[1];
-    expect(e.folder==u8"课程/实验" && e.name_utf8==u8"新.bin");
+    expect(e.folder==u8"资料/项目" && e.name_utf8==u8"新.bin");
     v.export_file(b.id,dir/"out");
     std::string result;
     std::ifstream(dir/"out",std::ios::binary)>>result;

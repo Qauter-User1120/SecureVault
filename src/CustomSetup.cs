@@ -6,7 +6,7 @@ using System.Reflection;
 using System.Windows.Forms;
 
 [assembly: AssemblyTitle("SecureVault 自定义安装")]
-[assembly: AssemblyVersion("2.1.1.0")]
+[assembly: AssemblyVersion("2.1.2.0")]
 
 internal sealed class CustomSetup : Form {
     readonly TextBox path = new TextBox();

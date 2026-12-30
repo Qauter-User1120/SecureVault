@@ -6,7 +6,10 @@ $exe=(Resolve-Path -LiteralPath $Setup).Path
 $repo=Split-Path $PSScriptRoot
 $driver=Join-Path $repo 'out\windows\Release\sv_gui.exe'
 if(!(Test-Path -LiteralPath $driver)){throw 'Build the tests first.'}
-$key='HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\SecureVault.CourseDesktop.x64_is1'
+$key='HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\SecureVault.Desktop.x64_is1'
+if(Get-Item -Path ($key.Replace('SecureVault.Desktop','SecureVault.*Desktop')) -ErrorAction SilentlyContinue){
+    throw 'Existing SecureVault installation. Test requires a clean profile.'
+}
 $shortcuts=@(foreach($loc in 'Programs','DesktopDirectory'){
     Join-Path ([Environment]::GetFolderPath($loc)) 'SecureVault 文件保险箱.lnk'
 })
@@ -43,7 +46,7 @@ try {
         . (Join-Path $PSScriptRoot 'Wizard.ps1')
         Invoke-WizardFlow $exe $dest
     } else {
-        Invoke-SilentInstaller $exe @("/DIR=""$dest""",'/TASKS=desktopicon',"/LOG=""$stage\install.log""")
+        Invoke-SilentInstaller $exe @("/DIR=""$dest""",'/TASKS=starticon,desktopicon',"/LOG=""$stage\install.log""")
     }
     if($Custom -and (Get-ChildItem -LiteralPath $stage -Directory -Filter 'sv-*')){throw 'Temporary setup folder left behind'}
     if($Custom){

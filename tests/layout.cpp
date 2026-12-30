@@ -152,7 +152,7 @@ struct LayoutProbe {
         app.status(L"已解锁。");
         page(h,"empty");
         for(int j=0;j<16;++j)
-            app.entries.push_back({std::to_string(j),u8"计算机课程设计个人资料与长名称示例文件"+std::to_string(j)+".pdf",4294967297ULL,u8"课程/第一学期/实验"});
+            app.entries.push_back({std::to_string(j),u8"年度项目归档与产品规划长名称示例文件"+std::to_string(j)+".pdf",4294967297ULL,u8"资料/项目/存档"});
         app.totals[0]=app.entries.size();
         for(const auto& entry:app.entries){
             app.totalBytes+=entry.size;

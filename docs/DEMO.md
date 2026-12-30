@@ -10,7 +10,7 @@
 
 ```powershell
 ./Package-Custom.ps1 -Compiler (Get-Command ISCC.exe).Source
-./tests/Installer.ps1 -Setup ../SecureVault-Custom-Setup-2.1.1-x64.exe -Custom
+./tests/Installer.ps1 -Setup ../SecureVault-Custom-Setup-2.1.2-x64.exe -Custom
 ```
 
 ## 2.1 现场演示
@@ -30,13 +30,13 @@
 
 六个进程依次执行 seed（建箱、验证空箱、导入）、wrong（错密与锁定操作）、restore（正确重开、逐字节比较、哈希）、damage（损坏独立副本）、extra（冲突、边界和删除）、reopen（重启后核对幸存图片）。查看输出中的 `Synthetic artifacts` 路径。其中 `input` 和 `export` 可比较，`my_vault` 在最后阶段只剩图片，`copy-flip` 保留篡改演示副本。不要把自动演示箱用作手动登录样本。
 
-## 2.1.1 补充复测
+## 2.1.2 补充复测
 
 执行完整构建后，在工程根目录使用 PowerShell 7。下列三项为独立测试，不包含在 CTest 中。大文件测试要求至少 16 GiB 可用空间。安装测试仅在没有同名安装和快捷方式的账户运行，临时安装并卸载本次副本。旧版兼容测试需要另行解压保留的 1.0.1 发布包，将最后一行路径改为其实际位置。
 
 ```powershell
 .\tests\Large.ps1 -App .\out\windows\Release\sv_console.exe -Over4GiB
-$setup = if (Test-Path .\SecureVault-Setup-2.1.1-x64.exe) {'.\SecureVault-Setup-2.1.1-x64.exe'} else {'..\SecureVault-Setup-2.1.1-x64.exe'}
+$setup = if (Test-Path .\SecureVault-Setup-2.1.2-x64.exe) {'.\SecureVault-Setup-2.1.2-x64.exe'} else {'..\SecureVault-Setup-2.1.2-x64.exe'}
 .\tests\Installer.ps1 -Setup $setup -Wizard
 .\out\windows\Release\sv_gui.exe (Resolve-Path ..\legacy\SecureVault\bin\SecureVault.exe).Path --legacy
 ```

@@ -1,7 +1,8 @@
 ; 用 Inno Setup 7 编译，安装文件取自已验证的 bin 目录。
-#define Version "2.1.1"
+#define Version "2.1.2"
 [Setup]
-AppId=SecureVault.CourseDesktop.x64
+AppId={code:InstallId}
+UsePreviousLanguage=no
 AppName=SecureVault 文件保险箱
 AppVersion={#Version}
 VersionInfoVersion={#Version}.0
@@ -76,6 +77,28 @@ Name: "{userdesktop}\SecureVault 文件保险箱"; Filename: "{app}\SecureVault.
 Filename: "{app}\SecureVault.exe"; Description: "启动 SecureVault 文件保险箱"; WorkingDir: "{app}"; Flags: nowait postinstall skipifsilent
 
 [Code]
+{ 新安装使用统一标识。升级时沿用同一产品已登记的标识，避免重复卸载项。 }
+function InstallId(Param: String): String;
+var
+  Root, Name, Suffix: String;
+  Keys: TArrayOfString;
+  I: Integer;
+begin
+  Result := 'SecureVault.Desktop.x64';
+  Root := 'Software\Microsoft\Windows\CurrentVersion\Uninstall';
+  if RegKeyExists(HKCU, Root + '\' + Result + '_is1') then Exit;
+  Suffix := 'Desktop.x64_is1';
+  if RegGetSubkeyNames(HKCU, Root, Keys) then
+    for I := 0 to GetArrayLength(Keys) - 1 do
+      if (Pos('SecureVault.', Keys[I]) = 1) and
+         (Copy(Keys[I], Length(Keys[I]) - Length(Suffix) + 1, Length(Suffix)) = Suffix) and
+         RegQueryStringValue(HKCU, Root + '\' + Keys[I], 'DisplayName', Name) and
+         (Pos('SecureVault 文件保险箱', Name) = 1) then begin
+        Result := Copy(Keys[I], 1, Length(Keys[I]) - 4);
+        Exit;
+      end;
+end;
+
 { 普通、静默及自定义安装均在最终写入前检查实际目录。 }
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var

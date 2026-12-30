@@ -2,9 +2,9 @@
 
 ## 自定义安装入口
 
-`CustomSetup.cs` 使用 .NET Framework 和 Windows 窗体，在启动 Inno Setup 前校验路径。先在当前用户的本地应用数据目录创建独立工作目录，失败时再尝试所选目录已存在的上级目录。仅设置子进程的 TEMP 和 TMP。内层程序由 `Package-Custom.ps1` 使用 Inno Setup 7 和系统 C# 编译器打包，保留应用版本 2.1.1。
+`CustomSetup.cs` 使用 .NET Framework 和 Windows 窗体，在启动 Inno Setup 前校验路径。先在当前用户的本地应用数据目录创建独立工作目录，失败时再尝试所选目录已存在的上级目录。仅设置子进程的 TEMP 和 TMP。内层程序由 `Package-Custom.ps1` 使用 Inno Setup 7 和系统 C# 编译器打包，保留应用版本 2.1.2。
 
-## 2.1.1 窗口适配
+## 2.1.2 窗口适配
 
 `layout.hpp` 计算工作区、标题栏与边框占用，主窗口和 `dialog_skin.hpp` 共用尺寸限制。应用使用系统 DPI，启动时以主屏为准。测试程序 `tests/layout.cpp` 以指定工作区和 DPI 创建离屏窗口，检查子控件位置、文字尺寸及绘制结果。
 

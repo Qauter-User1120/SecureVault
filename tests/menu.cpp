@@ -79,7 +79,7 @@ int wmain(int argc,wchar_t** argv) try {
     until(L"已锁定");
     Dialog create{child.proc.dwProcessId,L"选择新保险箱的存放位置"};
     Dialog unlock{child.proc.dwProcessId,L"打开已有保险箱"};
-    const auto box = dir/L"课程 保险箱";
+    const auto box = dir/L"个人 保险箱";
     send(L"x"); send(L"1");
     create.wait();
 
@@ -89,7 +89,7 @@ int wmain(int argc,wchar_t** argv) try {
     until(L"一次只输入一个路径");
     send(L"新建 文本文档.txt");
     until(L"此名称已存在");
-    send(L"\"课程 保险箱\"");
+    send(L"\"个人 保险箱\"");
     wait_echo(false);
     send(pass);
     until(L"再次输入");

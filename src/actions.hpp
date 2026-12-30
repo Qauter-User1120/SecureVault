@@ -135,7 +135,7 @@
             status(L"已保存自动锁定设置。");
         } else if(command==30) choose_path({});
         else if(command==31) {
-            Prompt p{L"输入目录，如 课程/实验（导入文件后保留）",directory.empty()?L"":wide(directory)+L"/"};
+            Prompt p{L"输入目录，如 资料/项目（导入文件后保留）",directory.empty()?L"":wide(directory)+L"/"};
             if (p.ask(win)) {
                 auto path=fs::path(p.value).u8string();
                 split_name(path+"/file",Errc::invalid_input);
@@ -169,7 +169,7 @@
             start(L"正在逐文件验证正文…",L"所有现有对象均已通过完整性检查。",true,[]{},true,true);
         else if(command==1 && chosen.size()==1) {
             auto e=chosen.front();
-            Prompt p{L"重命名或移动，如 课程/实验/笔记.txt",
+            Prompt p{L"重命名或移动，如 资料/项目/笔记.txt",
                      wide(e.folder.empty()?e.name_utf8:e.folder+"/"+e.name_utf8)};
             if(p.ask(win)) {
                 auto path=fs::path(p.value).u8string();

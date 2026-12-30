@@ -97,7 +97,7 @@ function Invoke-WizardFlow([string]$installer,[string]$folder) {
             $root=[IntPtr]::Zero
             Write-Output 'PASS custom path, invalid path and unavailable TEMP/TMP'
         } else {
-        $setupProc=Start-Process -FilePath $setupFile -ArgumentList @("/DIR=""$folder""",'/TASKS=desktopicon','/NORESTART','/NOCLOSEAPPLICATIONS',"/LOG=""$stage\setup.log""") -WindowStyle Hidden -PassThru
+        $setupProc=Start-Process -FilePath $setupFile -ArgumentList @("/DIR=""$folder""",'/TASKS=starticon,desktopicon','/NORESTART','/NOCLOSEAPPLICATIONS',"/LOG=""$stage\setup.log""") -WindowStyle Hidden -PassThru
         }
         for($i=0;$i -lt 50 -and $root -eq [IntPtr]::Zero;$i++){
             Start-Sleep -Milliseconds 200

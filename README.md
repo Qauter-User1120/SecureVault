@@ -2,17 +2,17 @@
 
 **Windows 本地文件保险箱**，用一个主密码保护文件名和文件内容。解锁后可以像使用文件管理器一样整理目录、搜索文件、批量导入和导出。
 
-**Windows 10 / 11 · x64**　[最新版本 v2.1.1](https://github.com/Qauter-User1120/SecureVault/releases/latest) · [快速上手](#快速上手) · [使用与迁移](docs/V2.md) · [安全说明](SECURITY.md)
+**Windows 10 / 11 · x64**　[最新版本 v2.1.2](https://github.com/Qauter-User1120/SecureVault/releases/latest) · [快速上手](#快速上手) · [使用与迁移](docs/V2.md) · [安全说明](SECURITY.md)
 
 ## 下载
 
-| 版本 | 适合场景 | 下载 v2.1.1 |
+| 版本 | 适合场景 | 下载 v2.1.2 |
 | --- | --- | --- |
-| 标准安装版 | 日常使用，可从 Windows 设置中卸载 | [下载安装程序](https://github.com/Qauter-User1120/SecureVault/releases/download/v2.1.1/SecureVault-Setup-2.1.1-x64.exe) |
-| 自定义安装版 | 需要先选安装路径，或默认临时目录提示“错误 5：拒绝访问” | [下载自定义安装程序](https://github.com/Qauter-User1120/SecureVault/releases/download/v2.1.1/SecureVault-Custom-Setup-2.1.1-x64.exe) |
-| 免安装版 | 完整解压后直接运行 `SecureVault.exe`，保留同目录的 DLL | [下载 ZIP](https://github.com/Qauter-User1120/SecureVault/releases/download/v2.1.1/SecureVault-Portable-2.1.1-x64.zip) |
+| 标准安装版 | 日常使用，可从 Windows 设置中卸载 | [下载安装程序](https://github.com/Qauter-User1120/SecureVault/releases/download/v2.1.2/SecureVault-Setup-2.1.2-x64.exe) |
+| 自定义安装版 | 需要先选安装路径，或默认临时目录提示“错误 5：拒绝访问” | [下载自定义安装程序](https://github.com/Qauter-User1120/SecureVault/releases/download/v2.1.2/SecureVault-Custom-Setup-2.1.2-x64.exe) |
+| 免安装版 | 完整解压后直接运行 `SecureVault.exe`，保留同目录的 DLL | [下载 ZIP](https://github.com/Qauter-User1120/SecureVault/releases/download/v2.1.2/SecureVault-Portable-2.1.2-x64.zip) |
 
-安装包尚未签名。下载后可用 PowerShell 的 `Get-FileHash` 与 [SHA-256 校验清单](https://github.com/Qauter-User1120/SecureVault/releases/download/v2.1.1/SHA256SUMS.txt) 核对。自定义版默认不创建快捷方式，也不登记到 Windows 的“已安装的应用”，卸载时请运行安装目录中的 `unins000.exe`。
+安装包尚未签名。下载后可用 PowerShell 的 `Get-FileHash` 与 [SHA-256 校验清单](https://github.com/Qauter-User1120/SecureVault/releases/download/v2.1.2/SHA256SUMS.txt) 核对。自定义版默认不创建快捷方式，也不登记到 Windows 的“已安装的应用”，卸载时请运行安装目录中的 `unins000.exe`。
 
 ## 界面预览
 

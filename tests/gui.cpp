@@ -9,7 +9,7 @@ int wmain(int argc,wchar_t** argv) try {
     randombytes_buf(id.data(),id.size());
     auto dir=fs::absolute("gui-"+hex(id.data()));
     check(fs::create_directory(dir),"fresh directory");
-    auto source=dir/L"课程 设计.txt";
+    auto source=dir/L"项目 计划.txt";
     std::ofstream(source)<<"GUI test";
     auto box=dir/L"个人资料";
     randombytes_buf(id.data(),id.size());
@@ -78,11 +78,11 @@ int wmain(int argc,wchar_t** argv) try {
         upgraded.unlock(box,fs::path(pass).u8string());
         auto old=upgraded.list();
         check(old.size()==1 && old[0].name_utf8==source.filename().u8string(),"old name");
-        upgraded.relocate(old[0].id,u8"资料/课件/新名称.txt");
+        upgraded.relocate(old[0].id,u8"资料/归档/新名称.txt");
         upgraded.lock();
         upgraded.unlock(box,fs::path(pass).u8string());
         auto item=upgraded.list().at(0);
-        check(item.folder==u8"资料/课件" && item.name_utf8==u8"新名称.txt","new name");
+        check(item.folder==u8"资料/归档" && item.name_utf8==u8"新名称.txt","new name");
         upgraded.export_file(item.id,dir/"readback.txt");
         std::string content;
         std::getline(std::ifstream(dir/"readback.txt"),content);
@@ -94,7 +94,7 @@ int wmain(int argc,wchar_t** argv) try {
     type(Search,L"none");
     check(count()==0,"filter");
     capture(window,dir/"filtered.png");
-    type(Search,L"课程");
+    type(Search,L"项目");
     check(count()==1,"search");
     type(Search,L"");
     row();
@@ -141,9 +141,9 @@ int wmain(int argc,wchar_t** argv) try {
     status(L"已导入");
     row();
     PostMessageW(ctl(Files),WM_KEYDOWN,VK_F2,0);
-    auto prompt=find_window(pid,L"重命名或移动，如 课程/实验/笔记.txt");
+    auto prompt=find_window(pid,L"重命名或移动，如 资料/项目/笔记.txt");
     capture(prompt,dir/"rename.png");
-    SendMessageW(GetDlgItem(prompt,11),WM_SETTEXT,0,LPARAM(L"实验/报告/记录.txt"));
+    SendMessageW(GetDlgItem(prompt,11),WM_SETTEXT,0,LPARAM(L"资料/项目/记录.txt"));
     PostMessageW(GetDlgItem(prompt,IDOK),BM_CLICK,0,0);
     status(L"已更新");
     choose(Import,L"选择要导入的文件",extra);
@@ -157,7 +157,7 @@ int wmain(int argc,wchar_t** argv) try {
     choose(Export,L"选择导出目录（按文件名保存，遇重名停止）",batch);
     status(L"已导出 2");
     check(fs::file_size(batch/L"记录.txt")==8 && fs::file_size(batch/L"文档.txt")==5,"multi export");
-    auto lengthy=dir/L"课程设计实验报告与答辩演示 2026 第三次修改版（归档备份）.pdf";
+    auto lengthy=dir/L"年度项目总结与产品规划方案 2026 第三次修改版（归档备份）.pdf";
     std::ofstream(lengthy)<<"demo";
     choose(Import,L"选择要导入的文件",lengthy);
     status(L"已导入");

@@ -100,7 +100,7 @@ void drive(const fs::path& dir,const wstring& prefs,const wstring& pass) {
         window=find_window(pid,caption);
         open_box(box,pass);
         command(Paths,1);
-        prompt(L"输入目录，如 课程/实验（导入文件后保留）",L"测试/甲");
+        prompt(L"输入目录，如 资料/项目（导入文件后保留）",L"测试/甲");
         status(L"导入到");
         std::vector<fs::path> paths;
         int n=5;
@@ -129,7 +129,7 @@ void drive(const fs::path& dir,const wstring& prefs,const wstring& pass) {
             // 列表数据为条目索引，打开重命名框复核第一项。
             SendMessageW(ctl(Files),LB_SETSEL,TRUE,0);
             PostMessageW(ctl(Files),WM_KEYDOWN,VK_F2,0);
-            auto h=find_window(pid,L"重命名或移动，如 课程/实验/笔记.txt");
+            auto h=find_window(pid,L"重命名或移动，如 资料/项目/笔记.txt");
             const wchar_t* names[]={L"a.txt",L"照片.PNG",L"d.bin",L"照片.PNG"};
             check(label(GetDlgItem(h,11))==wstring(L"测试/甲/")+names[i],"actual order");
             click(GetDlgItem(h,IDCANCEL));
